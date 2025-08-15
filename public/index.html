@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Noticias CRUD</title>
+</head>
+<body>
+    <h1>Subir Noticia</h1>
+    <form id="noticiaForm" enctype="multipart/form-data">
+        <label>Nombre de la Noticia:</label><br>
+        <input type="text" name="nombreN" required><br><br>
+
+        <label>Descripción:</label><br>
+        <textarea name="descripcionN" rows="4" cols="50" required></textarea><br><br>
+
+        <label>Fuente URL:</label><br>
+        <input type="url" name="fuente_url"><br><br>
+
+        <label>Fecha (opcional):</label><br>
+        <input type="datetime-local" name="fecha"><br><br>
+
+        <label>Imagen:</label><br>
+        <input type="file" name="image" accept="image/*" required><br><br>
+
+        <button type="submit">Subir Noticia</button>
+    </form>
+
+    <h2>Listado de Noticias</h2>
+    <ul id="listaNoticias"></ul>
+
+    <div id="resultado"></div>
+
+    <script>
+        const noticiaForm = document.getElementById('noticiaForm');
+        const listaNoticias = document.getElementById('listaNoticias');
+        const resultado = document.getElementById('resultado');
+
+        // Función para cargar todas las noticias
+        async function cargarNoticias() {
+            listaNoticias.innerHTML = '';
+            try {
+                const res = await fetch('/api/proyectos/list');
+                const data = await res.json();
+                data.forEach(noticia => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        ${noticia.nombreN} (ID: ${noticia.id})
+                        <button onclick="borrarNoticia('${noticia.id}')">Borrar</button>
+                    `;
+                    listaNoticias.appendChild(li);
+                });
+            } catch (err) {
+                listaNoticias.innerHTML = 'Error al cargar noticias: ' + err.message;
+            }
+        }
+
+        // Subir noticia
+        noticiaForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(noticiaForm);
+
+            try {
+                const res = await fetch('/api/proyectos/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if(res.ok){
+                    resultado.innerHTML = `<p>Noticia guardada! ID: ${data.id} <br> Imagen: <a href="${data.image_url}" target="_blank">Ver imagen</a></p>`;
+                    cargarNoticias(); // actualizar la lista
+                } else {
+                    resultado.textContent = "Error: " + (data.error || "Algo salió mal");
+                }
+            } catch (err) {
+                resultado.textContent = "Error al enviar la solicitud: " + err.message;
+            }
+        });
+
+        // Función para borrar noticia
+        async function borrarNoticia(id) {
+            try {
+                const res = await fetch(`/api/proyectos/delete/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                if(res.ok){
+                    resultado.innerHTML = `<p>${data.mensaje}</p>`;
+                    cargarNoticias(); // actualizar la lista
+                } else {
+                    resultado.textContent = "Error: " + (data.error || "Algo salió mal");
+                }
+            } catch (err) {
+                resultado.textContent = "Error al eliminar la noticia: " + err.message;
+            }
+        }
+
+        // Cargar noticias al iniciar la página
+        cargarNoticias();
+    </script>
+</body>
+</html>
